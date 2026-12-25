@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neon Runner — Evangelion Action Edition</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><rect x='9' y='8' width='14' height='16' rx='4' fill='%23a855f7'/><rect x='15' y='11' width='6' height='4' rx='1' fill='%234ade80'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="hud" aria-label="Thông số trò chơi">
+      <div class="hud-group">
+        <div class="hud-card hearts-card">
+          <span class="hud-label">Máu</span>
+          <div id="hearts-display" class="hearts-row" aria-label="Số tim hiện tại"></div>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Điểm</span>
+          <span id="current-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Cao nhất</span>
+          <span id="high-score" class="hud-value accent">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Vàng</span>
+          <span id="gold-display" class="hud-value gold">0</span>
+        </div>
+        <div class="hud-card compact">
+          <span class="hud-label">Tốc độ</span>
+          <span id="speed-display" class="hud-value">1.0x</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="open-upgrade-btn" class="action-btn" type="button">⚡ Nâng cấp</button>
+        <button id="open-wardrobe-btn" class="action-btn cyan" type="button">🎨 Tủ Skin</button>
+        <button id="open-gacha-btn" class="action-btn purple" type="button">✨ Gacha</button>
+        <button id="open-reset-btn" class="action-btn danger" type="button" title="Xóa dữ liệu để cày lại từ đầu">🔄 Reset</button>
+        <button id="sound-toggle" class="icon-btn" type="button" aria-label="Bật hoặc tắt âm thanh" aria-pressed="true" title="Bật/tắt âm thanh">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <div id="buff-bar" class="buff-bar" aria-label="Hiệu ứng vật phẩm đang hoạt động">
+      <span id="buff-shield" class="buff-pill shield hidden">🛡️ Khiên: <strong id="buff-shield-count">1</strong></span>
+      <span id="buff-gun" class="buff-pill gun hidden">🔫 Súng (nhấn F): <strong id="buff-gun-time">0s</strong></span>
+      <span id="buff-slow" class="buff-pill slow hidden">⏳ Tốc độ 1.0x: <strong id="buff-slow-time">0s</strong></span>
+      <span id="buff-magnet" class="buff-pill magnet hidden">🧲 Nam châm x2: <strong id="buff-magnet-time">0s</strong></span>
+      <span id="buff-atfield" class="buff-pill atfield hidden">⚡ AT-Field: <strong id="buff-atfield-time">0s</strong></span>
+      <span id="buff-doublejump" class="buff-pill jump hidden">🪽 Nhảy kép: <strong id="buff-doublejump-time">0s</strong></span>
+      <span class="buff-pill skin-pill">🎭 <strong id="active-skin-name">Neon Runner</strong></span>
+    </div>
+
+    <section class="stage" aria-label="Khung trò chơi">
+      <canvas id="game-canvas" width="800" height="400"></canvas>
+
+      <!-- Màn hình bắt đầu -->
+      <div id="start-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <div class="panel">
+          <p class="badge">2D ACTION RUNNER • EVANGELION EDITION</p>
+          <h1 id="start-title">NEON RUNNER</h1>
+          <p class="subtitle">Nhảy qua hố, leo sàn trên cao, né đạn quái (không thể chém đạn!), nhấn F để chém quái hoặc bắn súng. Quay Gacha kiểu CS:GO để mở khóa Nhân vật SSR, Vũ khí &amp; Background!</p>
+
+          <div class="controls-grid" aria-label="Hướng dẫn điều khiển">
+            <div class="control-item">
+              <div class="keys">
+                <kbd>←</kbd><kbd>→</kbd>
+                <span class="or">/</span>
+                <kbd>A</kbd><kbd>D</kbd>
+              </div>
+              <span>Tiến / Lùi tốc độ bằng nhau</span>
+            </div>
+            <div class="control-item">
+              <div class="keys">
+                <kbd class="wide">Space</kbd>
+              </div>
+              <span>Nhảy lên sàn / qua hố</span>
+            </div>
+            <div class="control-item">
+              <div class="keys">
+                <kbd>F</kbd>
+              </div>
+              <span>Chém quái / Bắn súng</span>
+            </div>
+          </div>
+
+          <p class="best-line">
+            Điểm cao nhất: <strong id="start-high-score">0</strong> •
+            Vàng hiện có: <strong id="start-gold" class="gold-text">0</strong> 🪙
+          </p>
+          <div class="btn-row">
+            <button id="start-btn" class="primary-btn" type="button">Bắt đầu chơi</button>
+            <button id="start-upgrade-btn" class="secondary-btn" type="button">⚡ Nâng cấp</button>
+            <button id="start-wardrobe-btn" class="secondary-btn cyan" type="button">🎨 Tủ Skin</button>
+            <button id="start-gacha-btn" class="secondary-btn purple" type="button">✨ Gacha</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Màn hình thua cuộc -->
+      <div id="gameover-screen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="panel">
+          <p id="new-record-badge" class="badge record hidden">🏆 Kỷ lục mới!</p>
+          <h2 id="gameover-title">TRÒ CHƠI KẾT THÚC</h2>
+          <p class="subtitle">Bạn đã hết tim! Dùng vàng để nâng cấp vật phẩm hoặc quay Gacha kiểu CS:GO.</p>
+
+          <div class="score-summary three-cols">
+            <div class="summary-box">
+              <span class="summary-label">Điểm</span>
+              <strong id="final-score" class="summary-value">0</strong>
+            </div>
+            <div class="summary-box">
+              <span class="summary-label">Cao nhất</span>
+              <strong id="final-high-score" class="summary-value accent">0</strong>
+            </div>
+            <div class="summary-box">
+              <span class="summary-label">Vàng nhận</span>
+              <strong id="final-gold-earned" class="summary-value gold">+0</strong>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="restart-btn" class="primary-btn" type="button">Chơi lại</button>
+            <button id="gameover-upgrade-btn" class="secondary-btn" type="button">⚡ Nâng cấp</button>
+            <button id="gameover-wardrobe-btn" class="secondary-btn cyan" type="button">🎨 Tủ Skin</button>
+            <button id="gameover-gacha-btn" class="secondary-btn purple" type="button">✨ Gacha</button>
+          </div>
+          <p class="hint">Nhấn <kbd>Space</kbd> hoặc <kbd>Enter</kbd> để chơi lại nhanh</p>
+        </div>
+      </div>
+
+      <!-- Modal Nâng cấp vật phẩm -->
+      <div id="upgrade-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
+        <div class="panel modal-panel wide-modal">
+          <div class="modal-header">
+            <div>
+              <p class="badge">NÂNG CẤP VẬT PHẨM NHẶT</p>
+              <h2 id="upgrade-title">XƯỞNG TRANG BỊ NERV</h2>
+            </div>
+            <div class="modal-gold">🪙 <strong id="upgrade-gold">0</strong></div>
+          </div>
+
+          <div id="upgrade-list" class="upgrade-list"></div>
+
+          <div class="modal-footer">
+            <button id="close-upgrade-btn" class="secondary-btn" type="button">Đóng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Gacha Evangelion (3 Banner riêng + Vòng quay kiểu CS:GO) -->
+      <div id="gacha-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gacha-title">
+        <div class="panel modal-panel wide-modal">
+          <div class="modal-header">
+            <div>
+              <p class="badge purple-badge">EVANGELION GACHA • CS:GO CASE ROULETTE</p>
+              <h2 id="gacha-title">TRIỆU HỒI THEO BANNER RIÊNG</h2>
+            </div>
+            <div class="modal-gold">🪙 <strong id="gacha-gold">0</strong></div>
+          </div>
+
+          <div class="gacha-tabs" role="tablist" aria-label="Chọn banner Gacha">
+            <button class="gacha-tab-btn active" data-banner="character" type="button" role="tab" aria-selected="true">👤 Nhân vật</button>
+            <button class="gacha-tab-btn" data-banner="weapon" type="button" role="tab" aria-selected="false">⚔️ Vũ khí (Dao &amp; Súng)</button>
+            <button class="gacha-tab-btn" data-banner="background" type="button" role="tab" aria-selected="false">🌅 Background EVA</button>
+          </div>
+
+          <div class="gacha-banner">
+            <div class="banner-head">
+              <strong id="gacha-banner-title">Banner Nhân vật Evangelion</strong>
+              <span id="gacha-banner-owned" class="banner-owned">1/16</span>
+            </div>
+            <p id="gacha-banner-desc" class="banner-desc">Gồm Phi công SSR rigging tay chân anime, EVA-01, Ramiel, Zeruel...</p>
+
+            <!-- CS:GO Case Roulette Strip -->
+            <div id="roulette-wrapper" class="roulette-wrapper">
+              <div class="roulette-pointer" aria-hidden="true"></div>
+              <div id="roulette-track" class="roulette-track"></div>
+            </div>
+
+            <div class="gacha-rates">
+              <span class="rate-chip ssr">SSR 15%</span>
+              <span class="rate-chip sr">SR 40%</span>
+              <span class="rate-chip r">R 45%</span>
+              <span class="rate-note">Trùng vật phẩm hoàn lại vàng!</span>
+            </div>
+
+            <div class="gacha-buttons">
+              <button id="pull-one-btn" class="primary-btn" type="button">Quay x1 (50 🪙)</button>
+              <button id="pull-five-btn" class="secondary-btn purple" type="button">Quay x5 (225 🪙)</button>
+              <button id="skip-spin-btn" class="secondary-btn hidden" type="button">⏩ Bỏ qua</button>
+              <button id="gacha-to-wardrobe-btn" class="secondary-btn cyan" type="button">🎨 Mở Tủ Skin</button>
+            </div>
+            <div id="gacha-result" class="gacha-result hidden" aria-live="polite"></div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="close-gacha-btn" class="secondary-btn" type="button">Đóng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Tủ Skin (Xem trực tiếp & Đổi skin Nhân vật / Dao / Súng / Background) -->
+      <div id="wardrobe-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wardrobe-title">
+        <div class="panel modal-panel wide-modal wardrobe-panel">
+          <div class="modal-header">
+            <div>
+              <p class="badge">TỦ SKIN &amp; TRANG BỊ EVANGELION</p>
+              <h2 id="wardrobe-title">XEM TRƯỚC &amp; THAY ĐỔI SKIN</h2>
+            </div>
+            <div class="wardrobe-tabs" role="tablist" aria-label="Loại skin">
+              <button class="tab-btn active" data-tab="character" type="button" role="tab" aria-selected="true">Nhân vật</button>
+              <button class="tab-btn" data-tab="blade" type="button" role="tab" aria-selected="false">Dao</button>
+              <button class="tab-btn" data-tab="gun" type="button" role="tab" aria-selected="false">Súng</button>
+              <button class="tab-btn" data-tab="background" type="button" role="tab" aria-selected="false">Background</button>
+            </div>
+          </div>
+
+          <div class="wardrobe-body">
+            <div class="preview-column">
+              <div class="preview-box">
+                <canvas id="skin-preview-canvas" width="230" height="170"></canvas>
+                <span id="preview-rarity" class="preview-rarity BASE">BASE</span>
+              </div>
+              <div class="preview-details">
+                <h3 id="preview-name">Neon Runner</h3>
+                <p id="preview-desc">Chiến binh mặc định.</p>
+                <div class="preview-actions">
+                  <button id="preview-test-btn" class="secondary-btn" type="button">Thử F</button>
+                  <button id="equip-skin-btn" class="primary-btn" type="button">Đang trang bị</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="catalog-column">
+              <div id="wardrobe-grid" class="skin-grid wardrobe-grid"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer space-between">
+            <button id="wardrobe-to-gacha-btn" class="secondary-btn purple" type="button">✨ Đi tới Gacha</button>
+            <button id="close-wardrobe-btn" class="secondary-btn" type="button">Đóng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Xác nhận Reset dữ liệu -->
+      <div id="reset-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+        <div class="panel reset-panel">
+          <p class="badge danger-badge">CẢNH BÁO RESET</p>
+          <h2 id="reset-title">CÀY LẠI TỪ ĐẦU?</h2>
+          <p class="subtitle">Hành động này sẽ xóa toàn bộ <strong>điểm cao nhất, vàng, nâng cấp vật phẩm và toàn bộ skin/background đã mở khóa</strong>. Bạn có chắc chắn muốn tiếp tục không?</p>
+          <div class="btn-row">
+            <button id="confirm-reset-btn" class="danger-btn" type="button">🔄 Xác nhận Reset</button>
+            <button id="cancel-reset-btn" class="secondary-btn" type="button">Hủy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-bar">
+      <span><kbd>←</kbd>/<kbd>→</kbd> hoặc <kbd>A</kbd>/<kbd>D</kbd> tiến/lùi • <kbd>Space</kbd> nhảy qua hố / lên sàn • <kbd>F</kbd> chém quái / bắn súng</span>
+    </footer>
+  </main>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
